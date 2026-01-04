@@ -99,19 +99,6 @@ struct PortfolioView: View {
                     .background(Color.green.opacity(0.15))
                     .foregroundStyle(.green)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                    Button {
-                        // Add Asset action
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "plus")
-                            Text("Add Asset")
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(accent)
                 }
             }
         }
