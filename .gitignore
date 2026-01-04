@@ -1,0 +1,27 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+*.xcworkspacedata
+xcuserdata/
+
+# Swift Package Manager
+.build/
+Packages/
+
+# CocoaPods
+Pods/
+
+# Secrets - NEVER commit API keys
+*.xcconfig
+Secrets.plist
+meshag-ios/Secrets.plist
+
+# macOS
+.DS_Store
+*.swp
+*~
+
+# VS Code / Cursor
+.vscode/
+

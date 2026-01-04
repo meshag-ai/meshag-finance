@@ -1,3 +1,4 @@
+import BackgroundTasks
 import Combine
 import SwiftUI
 
@@ -10,13 +11,19 @@ import SwiftUI
 
 @main
 struct meshag_iosApp: App {
+    
+    init() {
+        // Register background task for daily research refresh
+        ResearchManager.registerBackgroundTask()
+    }
+    
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(AppState())
         }
     }
 }
+
 struct RootView: View {
     @StateObject private var appState = AppState()
 
@@ -33,6 +40,19 @@ struct RootView: View {
                     .environmentObject(appState)
             }
         }
+        .onOpenURL { url in
+            // Handle deep link callback from Zerodha OAuth
+            // ASWebAuthenticationSession handles this automatically,
+            // but this is here for any additional deep link handling
+            handleDeepLink(url)
+        }
+    }
+    
+    private func handleDeepLink(_ url: URL) {
+        // The ASWebAuthenticationSession handles the OAuth callback automatically
+        // This method is available for handling other deep links if needed
+        #if DEBUG
+        print("Received deep link: \(url)")
+        #endif
     }
 }
-
