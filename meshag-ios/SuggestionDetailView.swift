@@ -4,119 +4,203 @@ struct SuggestionDetailView: View {
     let suggestion: Suggestion
     @Environment(\.dismiss) private var dismiss
     
-    private let backgroundColor = Color(red: 0.06, green: 0.10, blue: 0.17)
-    private let cardColor = Color(red: 0.09, green: 0.13, blue: 0.20)
+    // Editorial minimalism palette
+    private let backgroundColor = Color(red: 0.067, green: 0.067, blue: 0.067)
+    private let textPrimary = Color(red: 0.96, green: 0.96, blue: 0.95)
+    private let textSecondary = Color(red: 0.96, green: 0.96, blue: 0.95).opacity(0.5)
+    private let cardColor = Color(red: 0.10, green: 0.10, blue: 0.10)
+    private let dividerColor = Color(red: 0.96, green: 0.96, blue: 0.95).opacity(0.08)
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    // Action badge
-                    actionBadge
-                    
-                    // Title
-                    Text(suggestion.title)
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
-                    
-                    // Short description
-                    Text(suggestion.shortDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
-                    
-                    Divider()
-                        .background(Color.white.opacity(0.1))
-                    
-                    // Detailed analysis
-                    VStack(alignment: .leading, spacing: 12) {
-                        Label("Analysis", systemImage: "doc.text.magnifyingglass")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+            ZStack {
+                backgroundColor.ignoresSafeArea()
+                
+                // Subtle noise texture
+                NoiseTexture()
+                    .opacity(0.03)
+                    .ignoresSafeArea()
+                
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 32) {
+                        // Header
+                        header
                         
-                        Text(suggestion.detailedAnalysis)
-                            .font(.body)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .lineSpacing(4)
-                    }
-                    
-                    // Related holdings
-                    if !suggestion.relatedHoldings.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Label("Related Holdings", systemImage: "folder.fill")
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                            
-                            FlowLayout(spacing: 8) {
-                                ForEach(suggestion.relatedHoldings, id: \.self) { holding in
-                                    Text(holding)
-                                        .font(.caption)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(Color.blue.opacity(0.2))
-                                        .foregroundStyle(.blue)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                                }
-                            }
+                        // Title section
+                        titleSection
+                        
+                        // Analysis
+                        analysisSection
+                        
+                        // Related holdings
+                        if !suggestion.relatedHoldings.isEmpty {
+                            holdingsSection
+                        }
+                        
+                        // Sources
+                        if !suggestion.sources.isEmpty {
+                            sourcesSection
                         }
                     }
-                    
-                    // Sources
-                    if !suggestion.sources.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Label("Sources", systemImage: "link")
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                            
-                            VStack(spacing: 8) {
-                                ForEach(suggestion.sources) { source in
-                                    SourceLinkRow(source: source)
-                                }
-                            }
-                        }
-                    }
-                }
-                .padding()
-            }
-            .background(backgroundColor.ignoresSafeArea())
-            .navigationTitle("Suggestion")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(backgroundColor, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .foregroundStyle(.blue)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+                    .padding(.bottom, 48)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
     }
     
-    private var actionBadge: some View {
-        HStack(spacing: 6) {
-            Image(systemName: actionIcon)
-                .font(.caption.bold())
-            Text(actionText)
-                .font(.caption.bold())
+    // MARK: - Header
+    
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("SUGGESTION")
+                    .font(.system(size: 11, weight: .medium))
+                    .tracking(3)
+                    .foregroundStyle(textSecondary)
+                
+                Text("Details")
+                    .font(.system(size: 20, weight: .light))
+                    .tracking(0.5)
+                    .foregroundStyle(textPrimary)
+            }
+            
+            Spacer()
+            
+            Button {
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(textPrimary.opacity(0.7))
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(actionColor.opacity(0.2))
-        .foregroundStyle(actionColor)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
     
-    private var actionIcon: String {
-        switch suggestion.actionType {
-        case .buy: return "arrow.up.circle.fill"
-        case .sell: return "arrow.down.circle.fill"
-        case .hold: return "pause.circle.fill"
-        case .rebalance: return "arrow.triangle.2.circlepath"
-        case .watchlist: return "eye.fill"
+    // MARK: - Title Section
+    
+    private var titleSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Action badge
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(actionColor.opacity(0.8))
+                    .frame(width: 6, height: 6)
+                
+                Text(actionText)
+                    .font(.system(size: 10, weight: .medium))
+                    .tracking(1.5)
+                    .foregroundStyle(actionColor.opacity(0.8))
+            }
+            
+            Text(suggestion.title)
+                .font(.system(size: 24, weight: .light))
+                .tracking(0.5)
+                .foregroundStyle(textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            
+            Text(suggestion.shortDescription)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(textSecondary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+    
+    // MARK: - Analysis Section
+    
+    private var analysisSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("ANALYSIS")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
+            
+            Text(suggestion.detailedAnalysis)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(textPrimary.opacity(0.85))
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(cardColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(dividerColor, lineWidth: 1)
+                        )
+                )
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    // MARK: - Holdings Section
+    
+    private var holdingsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("RELATED HOLDINGS")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
+            
+            // Use LazyVGrid instead of FlowLayout for better overflow handling
+            LazyVGrid(columns: [
+                GridItem(.adaptive(minimum: 80, maximum: 200), spacing: 8)
+            ], alignment: .leading, spacing: 8) {
+                ForEach(suggestion.relatedHoldings, id: \.self) { holding in
+                    Text(holding)
+                        .font(.system(size: 12, weight: .regular))
+                        .tracking(0.5)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(cardColor)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .stroke(dividerColor, lineWidth: 1)
+                                )
+                        )
+                        .foregroundStyle(textPrimary.opacity(0.8))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    // MARK: - Sources Section
+    
+    private var sourcesSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("SOURCES")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
+            
+            VStack(spacing: 8) {
+                ForEach(suggestion.sources) { source in
+                    SourceLinkRow(
+                        source: source,
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        cardColor: cardColor,
+                        dividerColor: dividerColor
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    // MARK: - Helpers
     
     private var actionText: String {
         switch suggestion.actionType {
@@ -143,8 +227,10 @@ struct SuggestionDetailView: View {
 
 private struct SourceLinkRow: View {
     let source: NewsHighlight
-    
-    private let cardColor = Color(red: 0.09, green: 0.13, blue: 0.20)
+    let textPrimary: Color
+    let textSecondary: Color
+    let cardColor: Color
+    let dividerColor: Color
     
     var body: some View {
         Group {
@@ -159,31 +245,42 @@ private struct SourceLinkRow: View {
     }
     
     private var content: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 14) {
+            Text("→")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(textSecondary.opacity(0.4))
+            
             VStack(alignment: .leading, spacing: 4) {
                 Text(source.headline)
-                    .font(.subheadline)
-                    .foregroundStyle(source.newsURL != nil ? .blue : .white.opacity(0.8))
-                    .underline(source.newsURL != nil)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(source.newsURL != nil ? .blue.opacity(0.8) : textPrimary.opacity(0.8))
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 
                 if let sourceName = source.source {
                     Text(sourceName)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.5))
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundStyle(textSecondary.opacity(0.5))
                 }
             }
-            
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             
             if source.newsURL != nil {
-                Image(systemName: "arrow.up.right.square")
-                    .foregroundStyle(.blue.opacity(0.7))
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.blue.opacity(0.5))
             }
         }
-        .padding(12)
-        .background(cardColor)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(cardColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(dividerColor, lineWidth: 1)
+                )
+        )
     }
 }
 
@@ -252,4 +349,3 @@ struct FlowLayout: Layout {
         )
     )
 }
-

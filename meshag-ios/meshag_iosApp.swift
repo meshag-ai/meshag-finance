@@ -29,14 +29,17 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if !appState.isSplashFinished {
+            // If user is already logged in, skip splash and go directly to portfolio
+            if appState.isAuthenticated {
+                PortfolioView()
+                    .environmentObject(appState)
+            } else if !appState.isSplashFinished {
+                // Show splash only for new/logged out users
                 SplashView()
                     .environmentObject(appState)
-            } else if !appState.isAuthenticated {
-                LoginView()
-                    .environmentObject(appState)
             } else {
-                PortfolioView()
+                // After splash, show login
+                LoginView()
                     .environmentObject(appState)
             }
         }

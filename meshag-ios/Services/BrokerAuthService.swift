@@ -34,11 +34,11 @@ enum Broker: String, Codable, CaseIterable, Sendable {
 final class BrokerAuthService: NSObject, ObservableObject {
     
     // MARK: - Configuration
-    #if DEBUG
-    private let baseURL = "http://localhost:3000"
-    #else
-    private let baseURL = "https://api.meshag.sh"
-    #endif
+    // #if DEBUG
+    // private let baseURL = "http://localhost:3000"
+    // #else
+    private let baseURL = "https://be.meshag.sh"
+    // #endif
     
     private let redirectScheme = "meshag"
     

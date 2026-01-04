@@ -6,6 +6,8 @@ actor AIKeyValidator {
     /// Validates an API key for the given provider
     static func validate(apiKey: String, provider: AIProvider) async throws {
         switch provider {
+        case .exa:
+            try await validateExa(apiKey: apiKey)
         case .perplexity:
             try await validatePerplexity(apiKey: apiKey)
         case .openai:
@@ -14,6 +16,40 @@ actor AIKeyValidator {
             try await validateGemini(apiKey: apiKey)
         case .claude:
             try await validateClaude(apiKey: apiKey)
+        }
+    }
+    
+    // MARK: - Exa AI Validation
+    
+    private static func validateExa(apiKey: String) async throws {
+        // Use a minimal search request to validate the key
+        let url = URL(string: "https://api.exa.ai/search")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // Minimal search request
+        let body: [String: Any] = [
+            "query": "test",
+            "numResults": 1
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (_, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIConfigError.networkError("Invalid response")
+        }
+        
+        switch httpResponse.statusCode {
+        case 200:
+            return // Success
+        case 401, 403:
+            throw AIConfigError.invalidAPIKey
+        default:
+            throw AIConfigError.networkError("API error (HTTP \(httpResponse.statusCode))")
         }
     }
     

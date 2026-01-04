@@ -11,8 +11,12 @@ struct AddAIModelView: View {
     @State private var errorMessage: String?
     @State private var showSuccess = false
     
-    private let backgroundColor = Color(red: 0.06, green: 0.10, blue: 0.17)
-    private let cardColor = Color(red: 0.09, green: 0.13, blue: 0.20)
+    // Editorial minimalism palette
+    private let backgroundColor = Color(red: 0.067, green: 0.067, blue: 0.067)
+    private let textPrimary = Color(red: 0.96, green: 0.96, blue: 0.95)
+    private let textSecondary = Color(red: 0.96, green: 0.96, blue: 0.95).opacity(0.5)
+    private let cardColor = Color(red: 0.10, green: 0.10, blue: 0.10)
+    private let dividerColor = Color(red: 0.96, green: 0.96, blue: 0.95).opacity(0.08)
     
     private var selectedModel: AIModel? {
         selectedProvider.availableModels.first { $0.id == selectedModelId }
@@ -20,45 +24,73 @@ struct AddAIModelView: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                // Provider Selection
-                providerSection
+            ZStack {
+                backgroundColor.ignoresSafeArea()
                 
-                // Model Dropdown
-                modelDropdown
+                // Subtle noise texture
+                NoiseTexture()
+                    .opacity(0.03)
+                    .ignoresSafeArea()
                 
-                // API Key Input
-                apiKeySection
-                
-                // Error/Success Messages
-                messageSection
-                
-                // Save Button - right after the form
-                saveButton
-                    .padding(.top, 8)
-                
-                Spacer()
-            }
-            .padding()
-            .background(backgroundColor)
-            .navigationTitle("Add AI Model")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarBackground(backgroundColor, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 32) {
+                        // Header
+                        header
+                        
+                        // Provider Selection
+                        providerSection
+                        
+                        // Model Selection
+                        modelSection
+                        
+                        // API Key
+                        apiKeySection
+                        
+                        // Messages
+                        messageSection
+                        
+                        // Save Button
+                        saveButton
                     }
-                    .foregroundStyle(.white.opacity(0.7))
+                    .padding(.horizontal, 24)
+                    .padding(.top, 16)
+                    .padding(.bottom, 48)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
         .onChange(of: selectedProvider) { _, newProvider in
-            // Select the default model for this provider
             if let defaultModel = newProvider.availableModels.first(where: { $0.isDefault }) ?? newProvider.availableModels.first {
                 selectedModelId = defaultModel.id
+            }
+        }
+    }
+    
+    // MARK: - Header
+    
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("ADD MODEL")
+                    .font(.system(size: 11, weight: .medium))
+                    .tracking(3)
+                    .foregroundStyle(textSecondary)
+                
+                Text("Configure AI")
+                    .font(.system(size: 20, weight: .light))
+                    .tracking(0.5)
+                    .foregroundStyle(textPrimary)
+            }
+            
+            Spacer()
+            
+            Button {
+                dismiss()
+            } label: {
+                Text("Cancel")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(textSecondary)
             }
         }
     }
@@ -67,15 +99,20 @@ struct AddAIModelView: View {
     
     private var providerSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Provider")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.7))
+            Text("PROVIDER")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
             
-            HStack(spacing: 12) {
-                ForEach(AIProvider.allCases) { provider in
+            HStack(spacing: 10) {
+                ForEach(AIProvider.selectableProviders) { provider in
                     ProviderButton(
                         provider: provider,
-                        isSelected: selectedProvider == provider
+                        isSelected: selectedProvider == provider,
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        cardColor: cardColor,
+                        dividerColor: dividerColor
                     ) {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedProvider = provider
@@ -88,13 +125,14 @@ struct AddAIModelView: View {
         }
     }
     
-    // MARK: - Model Dropdown
+    // MARK: - Model Section
     
-    private var modelDropdown: some View {
+    private var modelSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Model")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.7))
+            Text("MODEL")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
             
             Menu {
                 ForEach(selectedProvider.availableModels) { model in
@@ -104,10 +142,11 @@ struct AddAIModelView: View {
                         HStack {
                             Text(model.name)
                             if model.isDefault {
-                                Text("(Default)")
+                                Text("· Default")
                                     .foregroundStyle(.secondary)
                             }
                             if selectedModelId == model.id {
+                                Spacer()
                                 Image(systemName: "checkmark")
                             }
                         }
@@ -116,17 +155,24 @@ struct AddAIModelView: View {
             } label: {
                 HStack {
                     Text(selectedModel?.name ?? "Select a model")
-                        .foregroundStyle(.white)
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(textPrimary)
                     
                     Spacer()
                     
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.5))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(textSecondary.opacity(0.4))
                 }
-                .padding()
-                .background(cardColor)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .padding(16)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(cardColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(dividerColor, lineWidth: 1)
+                        )
+                )
             }
         }
     }
@@ -135,29 +181,39 @@ struct AddAIModelView: View {
     
     private var apiKeySection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("API Key")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.white.opacity(0.7))
+            Text("API KEY")
+                .font(.system(size: 11, weight: .medium))
+                .tracking(2)
+                .foregroundStyle(textSecondary.opacity(0.6))
             
             SecureField("Enter your API key", text: $apiKey)
+                .font(.system(size: 14, weight: .regular))
                 .textFieldStyle(.plain)
-                .padding()
-                .background(cardColor)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .foregroundStyle(.white)
+                .padding(16)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(cardColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(dividerColor, lineWidth: 1)
+                        )
+                )
+                .foregroundStyle(textPrimary)
                 .onChange(of: apiKey) { _, _ in
                     errorMessage = nil
                     showSuccess = false
                 }
             
             Text(apiKeyHint)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.5))
+                .font(.system(size: 11, weight: .regular))
+                .foregroundStyle(textSecondary.opacity(0.5))
         }
     }
     
     private var apiKeyHint: String {
         switch selectedProvider {
+        case .exa:
+            return "Get your API key from dashboard.exa.ai/api-keys"
         case .perplexity:
             return "Get your API key from perplexity.ai/settings/api"
         case .openai:
@@ -174,31 +230,49 @@ struct AddAIModelView: View {
     @ViewBuilder
     private var messageSection: some View {
         if let error = errorMessage {
-            HStack {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(.red.opacity(0.8))
+                
                 Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(.red.opacity(0.8))
+                
+                Spacer()
             }
-            .padding()
-            .frame(maxWidth: .infinity)
-            .background(Color.red.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.red.opacity(0.08))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.red.opacity(0.15), lineWidth: 1)
+                    )
+            )
         }
         
         if showSuccess {
-            HStack {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                Text("API key validated successfully!")
-                    .font(.footnote)
-                    .foregroundStyle(.green)
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.circle")
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(.green.opacity(0.8))
+                
+                Text("API key validated successfully")
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(.green.opacity(0.8))
+                
+                Spacer()
             }
-            .padding()
-            .frame(maxWidth: .infinity)
-            .background(Color.green.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.green.opacity(0.08))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.green.opacity(0.15), lineWidth: 1)
+                    )
+            )
         }
     }
     
@@ -210,23 +284,26 @@ struct AddAIModelView: View {
                 await validateAndSave()
             }
         } label: {
-            HStack {
+            HStack(spacing: 10) {
                 if isValidating {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: backgroundColor))
                         .scaleEffect(0.8)
-                } else {
-                    Image(systemName: "checkmark.circle.fill")
                 }
+                
                 Text(isValidating ? "Validating..." : "Save Model")
-                    .fontWeight(.semibold)
+                    .font(.system(size: 15, weight: .medium))
+                    .tracking(0.5)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(canSave ? backgroundColor : textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(canSave ? Color.blue : Color.gray.opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(canSave ? textPrimary : cardColor)
+            )
         }
+        .buttonStyle(.plain)
         .disabled(!canSave || isValidating)
     }
     
@@ -244,29 +321,25 @@ struct AddAIModelView: View {
         showSuccess = false
         
         do {
-            // Validate API key
             try await AIKeyValidator.validate(apiKey: apiKey, provider: selectedProvider)
             
-            // Create configuration
             let config = AIConfiguration(
                 provider: selectedProvider,
                 model: model,
                 isDefault: configManager.configurations.isEmpty
             )
             
-            // Save configuration with API key
             try configManager.addConfiguration(config, apiKey: apiKey)
             
             showSuccess = true
             
-            // Dismiss after brief delay
             try? await Task.sleep(nanoseconds: 800_000_000)
             dismiss()
             
         } catch let error as AIConfigError {
             errorMessage = error.localizedDescription
         } catch {
-            errorMessage = "Failed to validate API key. Please check your internet connection."
+            errorMessage = "Failed to validate API key"
         }
         
         isValidating = false
@@ -278,18 +351,11 @@ struct AddAIModelView: View {
 private struct ProviderButton: View {
     let provider: AIProvider
     let isSelected: Bool
+    let textPrimary: Color
+    let textSecondary: Color
+    let cardColor: Color
+    let dividerColor: Color
     let action: () -> Void
-    
-    private let cardColor = Color(red: 0.09, green: 0.13, blue: 0.20)
-    
-    private var providerColor: Color {
-        switch provider {
-        case .perplexity: return .teal
-        case .openai: return .green
-        case .gemini: return .blue
-        case .claude: return .orange
-        }
-    }
     
     var body: some View {
         Button(action: action) {
@@ -297,21 +363,26 @@ private struct ProviderButton: View {
                 Image(provider.imageName)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 28, height: 28)
+                    .frame(width: 24, height: 24)
+                    .opacity(isSelected ? 1.0 : 0.5)
                 
                 Text(provider.displayName)
-                    .font(.caption)
-                    .foregroundStyle(isSelected ? .white : .white.opacity(0.6))
+                    .font(.system(size: 10, weight: .medium))
+                    .tracking(0.5)
+                    .foregroundStyle(isSelected ? textPrimary : textSecondary)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(isSelected ? providerColor.opacity(0.2) : cardColor)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? providerColor : Color.clear, lineWidth: 2)
+            .padding(.vertical, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(cardColor)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(isSelected ? textPrimary.opacity(0.3) : dividerColor, lineWidth: 1)
+                    )
             )
         }
+        .buttonStyle(.plain)
     }
 }
 

@@ -5,6 +5,7 @@ import Security
 // MARK: - AI Provider
 
 enum AIProvider: String, Codable, CaseIterable, Identifiable {
+    case exa = "exa"
     case perplexity = "perplexity"
     case openai = "openai"
     case gemini = "gemini"
@@ -12,8 +13,14 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
     
     var id: String { rawValue }
     
+    /// Providers that can be selected by users in the UI (excludes Exa which is internal only)
+    static var selectableProviders: [AIProvider] {
+        [.perplexity, .openai, .gemini, .claude]
+    }
+    
     var displayName: String {
         switch self {
+        case .exa: return "Exa AI"
         case .perplexity: return "Perplexity"
         case .openai: return "OpenAI"
         case .gemini: return "Gemini"
@@ -24,6 +31,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
     /// Asset image name for the provider
     var imageName: String {
         switch self {
+        case .exa: return "exaai"
         case .perplexity: return "perplexity"
         case .openai: return "openai"
         case .gemini: return "gemini"
@@ -33,6 +41,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
     
     var color: String {
         switch self {
+        case .exa: return "purple"
         case .perplexity: return "teal"
         case .openai: return "green"
         case .gemini: return "blue"
@@ -42,39 +51,37 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
     
     var availableModels: [AIModel] {
         switch self {
+        case .exa:
+            return [
+                AIModel(id: "exa-research-fast", name: "Exa Research Fast", provider: .exa, isDefault: true),
+                AIModel(id: "exa-research", name: "Exa Research", provider: .exa),
+                AIModel(id: "exa-research-pro", name: "Exa Research Pro", provider: .exa)
+            ]
         case .perplexity:
             return [
                 AIModel(id: "sonar-pro", name: "Sonar Pro", provider: .perplexity, isDefault: true),
-                AIModel(id: "sonar", name: "Sonar", provider: .perplexity),
-                AIModel(id: "sonar-reasoning-pro", name: "Sonar Reasoning Pro", provider: .perplexity),
-                AIModel(id: "sonar-reasoning", name: "Sonar Reasoning", provider: .perplexity)
+                AIModel(id: "sonar", name: "Sonar", provider: .perplexity)
             ]
         case .openai:
             return [
-                AIModel(id: "gpt-4o", name: "GPT-4o", provider: .openai, isDefault: true),
-                AIModel(id: "gpt-4o-mini", name: "GPT-4o Mini", provider: .openai),
-                AIModel(id: "gpt-4-turbo", name: "GPT-4 Turbo", provider: .openai),
-                AIModel(id: "gpt-3.5-turbo", name: "GPT-3.5 Turbo", provider: .openai)
+                AIModel(id: "o3-deep-research", name: "o3 Deep Research", provider: .openai, isDefault: true),
+                AIModel(id: "o4-mini-deep-research", name: "o4 Mini Deep Research", provider: .openai),
             ]
         case .gemini:
             return [
-                AIModel(id: "gemini-3-pro", name: "Gemini 3 Pro", provider: .gemini, isDefault: true),
-                AIModel(id: "gemini-2.0-flash-exp", name: "Gemini 2.0 Flash", provider: .gemini),
-                AIModel(id: "gemini-1.5-pro", name: "Gemini 1.5 Pro", provider: .gemini),
-                AIModel(id: "gemini-1.5-flash", name: "Gemini 1.5 Flash", provider: .gemini)
+                AIModel(id: "gemini-3-pro-preview", name: "Gemini 3 Pro", provider: .gemini, isDefault: true),
             ]
         case .claude:
             return [
                 AIModel(id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4", provider: .claude, isDefault: true),
-                AIModel(id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", provider: .claude),
-                AIModel(id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku", provider: .claude),
-                AIModel(id: "claude-3-opus-20240229", name: "Claude 3 Opus", provider: .claude)
+                AIModel(id: "claude-opus-4-20250514-thinking", name: "Claude Opus 4 Thinking", provider: .claude),
             ]
         }
     }
     
     var testEndpoint: String {
         switch self {
+        case .exa: return "https://api.exa.ai/research/v1"
         case .perplexity: return "https://api.perplexity.ai/chat/completions"
         case .openai: return "https://api.openai.com/v1/models"
         case .gemini: return "https://generativelanguage.googleapis.com/v1/models"
@@ -161,7 +168,7 @@ class AIConfigurationManager: ObservableObject {
               let dict = NSDictionary(contentsOfFile: path),
               let apiKey = dict["PERPLEXITY_API_KEY"] as? String,
               !apiKey.isEmpty,
-              apiKey != "YOUR_PERPLEXITY_API_KEY_HERE" else {
+              apiKey != "your-perplexity-api-key-here" else {
             return nil
         }
         return apiKey

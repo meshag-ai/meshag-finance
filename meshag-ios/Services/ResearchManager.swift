@@ -17,12 +17,113 @@ class ResearchManager: ObservableObject {
     private let researchService = AIResearchService()
     private let storageKey = "portfolio_research"
     private let lastUpdatedKey = "research_last_updated"
+    private let pendingJobKey = "pending_exa_job"
     
     // Background task identifier
     static let backgroundTaskIdentifier = "sh.meshag.meshag-ios.portfolio-research"
     
     init() {
         loadCachedResearch()
+    }
+    
+    // MARK: - Pending Job Recovery
+    
+    /// Represents a pending Exa research job
+    struct PendingExaJob: Codable {
+        let researchId: String
+        let provider: String
+        let model: String
+        let apiKey: String
+        let createdAt: Date
+    }
+    
+    /// Saves pending Exa job for recovery if app is closed
+    func savePendingExaJob(researchId: String, provider: AIProvider, model: AIModel, apiKey: String) {
+        let job = PendingExaJob(
+            researchId: researchId,
+            provider: provider.rawValue,
+            model: model.id,
+            apiKey: apiKey,
+            createdAt: Date()
+        )
+        if let data = try? JSONEncoder().encode(job) {
+            UserDefaults.standard.set(data, forKey: pendingJobKey)
+        }
+        #if DEBUG
+        print("Saved pending Exa job: \(researchId)")
+        #endif
+    }
+    
+    /// Clears the pending job after completion or failure
+    func clearPendingExaJob() {
+        UserDefaults.standard.removeObject(forKey: pendingJobKey)
+        #if DEBUG
+        print("Cleared pending Exa job")
+        #endif
+    }
+    
+    /// Gets any pending Exa job
+    func getPendingExaJob() -> PendingExaJob? {
+        guard let data = UserDefaults.standard.data(forKey: pendingJobKey),
+              let job = try? JSONDecoder().decode(PendingExaJob.self, from: data) else {
+            return nil
+        }
+        
+        // Check if job is older than 1 hour (Exa jobs should complete within this time)
+        if Date().timeIntervalSince(job.createdAt) > 3600 {
+            clearPendingExaJob()
+            return nil
+        }
+        
+        return job
+    }
+    
+    /// Resumes a pending Exa research job
+    func resumePendingExaJob() async {
+        guard let job = getPendingExaJob() else { return }
+        
+        #if DEBUG
+        print("Resuming pending Exa job: \(job.researchId)")
+        #endif
+        
+        status = .researching
+        errorMessage = nil
+        
+        // Create placeholder research
+        currentResearch = PortfolioResearch(
+            status: .researching,
+            aiProvider: job.provider,
+            aiModel: job.model
+        )
+        
+        do {
+            guard let provider = AIProvider(rawValue: job.provider) else {
+                throw ResearchError.apiError("Invalid provider")
+            }
+            
+            let model = AIModel(id: job.model, name: job.model, provider: provider)
+            
+            let research = try await researchService.resumeExaResearch(
+                researchId: job.researchId,
+                apiKey: job.apiKey,
+                provider: provider,
+                model: model
+            )
+            
+            clearPendingExaJob()
+            currentResearch = research
+            status = .completed
+            lastUpdated = Date()
+            saveResearch(research)
+            
+        } catch {
+            clearPendingExaJob()
+            status = .failed
+            errorMessage = error.localizedDescription
+            #if DEBUG
+            print("Failed to resume Exa job: \(error)")
+            #endif
+        }
     }
     
     // MARK: - Public Methods
@@ -109,19 +210,23 @@ class ResearchManager: ObservableObject {
     
     /// Call this in AppDelegate or App init to register background task
     static func registerBackgroundTask() {
+        // Register processing task for long-running research
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: backgroundTaskIdentifier,
             using: nil
         ) { task in
             Task { @MainActor in
-                await ResearchManager.shared.handleBackgroundTask(task as! BGAppRefreshTask)
+                await ResearchManager.shared.handleBackgroundTask(task as! BGProcessingTask)
             }
         }
     }
     
     /// Schedule the next background refresh
     func scheduleBackgroundRefresh() {
-        let request = BGAppRefreshTaskRequest(identifier: Self.backgroundTaskIdentifier)
+        // Use BGProcessingTask for longer execution time (up to several minutes)
+        let request = BGProcessingTaskRequest(identifier: Self.backgroundTaskIdentifier)
+        request.requiresNetworkConnectivity = true
+        request.requiresExternalPower = false // Can run on battery
         
         // Schedule for midnight
         let calendar = Calendar.current
@@ -149,7 +254,7 @@ class ResearchManager: ObservableObject {
         }
     }
     
-    private func handleBackgroundTask(_ task: BGAppRefreshTask) async {
+    private func handleBackgroundTask(_ task: BGProcessingTask) async {
         // Schedule the next refresh
         scheduleBackgroundRefresh()
         
